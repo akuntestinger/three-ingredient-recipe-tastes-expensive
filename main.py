@@ -1,41 +1,38 @@
-"""three-ingredient-recipe-tastes-expensive.
+"""Emit the three-ingredient recipe as a single scored line.
 
-A make.fun program/v1 entry: writes one 3-ingredient home recipe line
-to /output/entry.txt. Python 3 stdlib only, no network, deterministic.
+The dish is cabbage wedges seared cut-side down in miso butter and left
+alone until blackened and sweet. This script writes exactly that one
+line to entry.txt and nothing else. Before writing it checks the line
+against the same gate the scorer applies, so a bad line fails here
+instead of silently reaching the judge.
 """
 
 import os
+from pathlib import Path
 
-ENTRY = (
-    "Sear cabbage wedges cut-side down in miso butter, don't move them, "
-    "until blackened and sweet — smoky, caramelized, buttery, like a "
-    "steakhouse side."
-)
+RECIPE_LINE = "Sear cabbage wedges cut-side down in miso butter, don't move them, until blackened and sweet — smoky, caramelized, buttery, like a steakhouse side."
 
-
-def check_entry(entry):
-    """Validate the entry the way the sealed scorer will.
-
-    Raises ValueError if the entry is empty/whitespace-only, contains a
-    newline or carriage return, or is over 160 characters.
-    """
-    if not entry or not entry.strip():
-        raise ValueError("entry is empty or whitespace-only")
-    if "\n" in entry or "\r" in entry:
-        raise ValueError("entry must be a single line (no newline or CR)")
-    if len(entry) > 160:
-        raise ValueError("entry is over 160 characters")
-    return True
+CHAR_LIMIT = 160
 
 
-def main():
-    check_entry(ENTRY)
-    output_dir = os.environ.get("OUTPUT_DIR", "/output")
-    os.makedirs(output_dir, exist_ok=True)
-    path = os.path.join(output_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(ENTRY + "\n")
+def guard_recipe(line):
+    """Raise ValueError when line cannot pass the scorer's gate."""
+    if not line.strip():
+        raise ValueError("recipe line is blank")
+    if "\n" in line or "\r" in line:
+        raise ValueError("recipe line must not contain a line break")
+    if len(line) > CHAR_LIMIT:
+        raise ValueError("recipe line exceeds 160 characters")
+    return line
+
+
+def serve_recipe():
+    """Check the recipe line, then write it with a trailing newline."""
+    guard_recipe(RECIPE_LINE)
+    target_dir = Path(os.environ.get("OUTPUT_DIR", "/output"))
+    target_dir.mkdir(parents=True, exist_ok=True)
+    (target_dir / "entry.txt").write_text(RECIPE_LINE + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
-    main()
+    serve_recipe()
